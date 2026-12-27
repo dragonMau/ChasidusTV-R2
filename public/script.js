@@ -20,9 +20,10 @@ function showList(videos) {
 }
 
 async function start() {
-  const response = await fetch("videos.json");
-  if (!response.ok) throw new Error("videos.json: " + response.status);
-  showList(await response.json());
+  const response = await fetch("/api/library");
+  if (!response.ok) throw new Error("/api/library: " + response.status);
+  const library = await response.json();
+  showList(library.videos);
 }
 
 start().catch((error) => {

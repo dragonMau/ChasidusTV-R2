@@ -1,7 +1,23 @@
 {
   // must match the project name in the Cloudflare dashboard
   "name": "chasidustv-r2",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   // serve the files in public/ as the website
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    { 
+      "binding": "DB", 
+      "database_name": "chasidustv", 
+      "database_id": "d6607c9d-327a-4591-9693-66ebe3cbd9a5" }
+  ],
+  // available in the Worker as env.MEDIA
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "chasidustv-media" }
+  ],
+  
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://curome.cloudflareaccess.com",
+    "ACCESS_AUD": "af97f4903ceeb4aad03617efc6dc7ce0480c595432a2c7865a5d0bbe7d306968"
+  }
 }
