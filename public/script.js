@@ -1,4 +1,4 @@
-const MEDIA_BASE = "/media/";   // later: "https://media.chasidustv.com/"
+const MEDIA_BASE = "https://media.chasidustv.com/";
 
 const list = document.getElementById("list");
 
