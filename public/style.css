@@ -1,0 +1,413 @@
+/* Sizes */
+:root {
+  --gap: 40px;
+  --player-width: calc(65vh * 16 / 9); /* the widest 16:9 player that is at most 65% of the window height */
+}
+
+/* Day: white sky reflected in the water */
+:root {
+  color-scheme: light;
+  --cyan: hsl(188.7 94.5% 42.7%);    /* icons and arrows */
+  --line: hsl(187 92% 69%);          /* borders and the open group */
+  --pale: hsl(185.1 95.9% 90.4%);    /* hover, empty pictures */
+  --tint: hsl(188 100% 97%);         /* cards and closed groups */
+  --panel: hsl(0 0% 100%);
+  --dark: hsl(201 90% 27.5%);        /* headings, chosen playlist's edge */
+  --link: hsl(191.9 83.4% 33.1%);
+  --text: hsl(217.2 32.6% 17.5%);
+  --text-soft: hsl(215.3 19.3% 34.5%);
+  --error: hsl(0 73.7% 41.8%);
+  --shadow: hsl(188.7 94.5% 42.7% / 12%);
+  --shadow-hover: hsl(188.7 94.5% 42.7% / 25%);
+  --page: linear-gradient(135deg, var(--tint), var(--pale));
+  --header: linear-gradient(135deg, hsl(198.6 88.7% 48.4%), hsl(188.7 94.5% 42.7%));
+  --footer: linear-gradient(135deg, hsl(201 90% 27.5%), hsl(198.6 88.7% 48.4%));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scrollbar-color: var(--cyan) var(--tint);
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--page);
+}
+
+h1 { font-size: 1.3rem; color: var(--dark); }
+h2 { font-size: 1.2rem; color: var(--dark); }
+
+:focus-visible {
+  outline: 2px solid var(--dark);
+  outline-offset: 2px;
+}
+
+/* ---------- Page layout ---------- */
+
+.banner {
+  height: 80px;
+  display: grid;
+  place-items: center;
+  font: bold 2.2rem Arial, Helvetica, sans-serif;
+  color: white;
+  background: var(--header);
+}
+
+footer.banner {
+  font-size: 1.7rem;
+  background: var(--footer);
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px; /* also decides how big the player gets on large screens */
+  margin: 0 auto;
+  padding: var(--gap) 60px;
+  display: grid;
+  align-content: start;
+  /* the player gets the width it needs (plus 40px panel padding), groups get the rest */
+  grid-template-columns: minmax(300px, 1fr) minmax(0, calc(var(--player-width) + 40px));
+  gap: var(--gap);
+}
+
+.panel {
+  padding: 20px;
+  background: var(--panel);
+  box-shadow: 0 4px 20px var(--shadow);
+}
+
+#videos-panel {
+  grid-column: 1 / -1;
+}
+
+#groups-title,
+.videos-head {
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--line);
+}
+
+/* ---------- Groups and playlists ---------- */
+
+.group {
+  width: 92%;
+  margin-bottom: 10px;
+  padding-left: 6px; /* a strip that only shows when the group is open */
+  background: var(--tint);
+  transition: background .3s, transform .3s;
+}
+
+.group:hover {
+  background: var(--pale); /* makes the strip stand out */
+  transform: translateX(5px);
+}
+
+.group-name {
+  width: 100%;
+  padding: 12px 20px 12px 2px;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  transition: background .3s, color .3s;
+}
+
+.group-name::before {
+  content: "▶";
+  display: inline-block;
+  margin-inline-end: 6px;
+  color: var(--cyan);
+  transition: transform .3s;
+}
+
+.group.open .group-name {
+  color: var(--dark);
+  background: var(--line);
+}
+
+.group.open .group-name::before { transform: rotate(90deg); }
+
+/* Growing a grid row from 0fr to 1fr slides the playlists open to their full height */
+.playlists {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .3s ease;
+}
+
+.group.open .playlists { grid-template-rows: 1fr; }
+
+.playlists-inner {
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.playlist {
+  display: block;
+  width: 94%;
+  padding: 9px 20px;
+  border: 0;
+  border-left: 3px solid var(--line);
+  font: inherit;
+  font-size: .9rem;
+  text-align: left;
+  color: var(--text-soft);
+  background: var(--panel);
+  cursor: pointer;
+  transition: background .3s, color .3s, border-color .3s, transform .3s;
+}
+
+/* a thin gap, so the first playlist doesn't merge with the group name */
+.playlist:first-child { margin-top: 1px; }
+
+.playlist:hover {
+  border-left-color: var(--cyan);
+  color: var(--dark);
+  background: var(--pale);
+  transform: translateX(3px);
+}
+
+/* the chosen playlist sticks out to the side */
+.playlist.selected {
+  border-left-color: var(--dark);
+  box-shadow: inset 0 1px var(--dark); /* the bar on top; a border would push the text down */
+  color: var(--dark);
+  background: var(--line);
+  transform: translateX(6px);
+}
+
+/* ---------- Player ---------- */
+
+.path {
+  min-height: 1.6em;
+  margin-bottom: 15px;
+  color: var(--link);
+}
+
+.player-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-width: var(--player-width);
+  margin: 0 auto 20px;
+  box-shadow: 0 0 0 2px var(--line); /* a real border would make the inside not quite 16:9 */
+  background: black;
+}
+
+/* recordings have no picture, so show the same icon as on their card */
+.player-box.audio { background: var(--pale); }
+
+.player-box.audio::before {
+  content: "♪";
+  position: absolute;
+  inset: 0 0 54px; /* leave room for the controls */
+  display: grid;
+  place-items: center;
+  font-size: clamp(5rem, 15vw, 10rem);
+  color: var(--cyan);
+  pointer-events: none;
+}
+
+.player-box.audio.loading::before { opacity: .3; }
+
+#player {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* the spinner */
+.player-box.loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  border: 4px solid #cccccc;
+  border-top-color: #333333;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.message { color: var(--error); }
+
+.title-row {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid var(--pale);
+}
+
+.title-row h1 { flex: 1; }
+
+#share {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border: 0;
+  color: var(--cyan);
+  background: none;
+  cursor: pointer;
+  transition: background .3s, color .3s;
+}
+
+#share:hover {
+  color: var(--dark);
+  background: var(--pale);
+}
+
+#share svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+#share-label {
+  flex: none;
+  padding: 4px 10px;
+  font-size: .85rem;
+  color: var(--panel);
+  background: var(--dark);
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity .3s, transform .3s;
+}
+
+#share-label.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.description {
+  margin-top: 8px;
+  font-size: .95rem;
+  color: var(--text-soft);
+  white-space: pre-line;
+}
+
+/* ---------- Video cards ---------- */
+
+.videos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+#search {
+  width: min(100%, 280px);
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 15px;
+  border: 2px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  background: var(--tint);
+  transition: transform .3s, box-shadow .3s, border-color .3s, background .3s;
+  animation: appear .4s ease backwards;
+  animation-delay: calc(var(--index) * 40ms);
+}
+
+.searching .card { animation: none; }
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+.card:hover {
+  border-color: var(--line);
+  background: var(--pale);
+  box-shadow: 0 8px 25px var(--shadow-hover);
+  transform: translateY(-5px);
+}
+
+.card.selected { border-color: var(--cyan); }
+
+.card-image {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  font-size: 3.5rem;
+  color: var(--cyan);
+  background: var(--pale);
+  transition: transform .3s;
+}
+
+.card:hover .card-image { transform: scale(1.05); }
+
+.card-title {
+  padding: 15px 15px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dark);
+}
+
+.card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 8px 15px 0;
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.card-description:empty { display: none; }
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1024px) {
+  :root { --gap: 20px; }
+  main { padding: 20px 30px; grid-template-columns: minmax(250px, 1fr) minmax(0, calc(var(--player-width) + 40px)); }
+}
+
+@media (max-width: 768px) {
+  main { padding: 20px 15px; grid-template-columns: minmax(0, 1fr); }
+  #player-panel { order: -1; }
+  .banner { height: 60px; font-size: 1.6rem; }
+  .group { width: 97%; }
+}
+
+/* For people who turned animations off in their system settings */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

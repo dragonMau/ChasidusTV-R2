@@ -1,0 +1,57 @@
+/* ---- goes after the Day block in style.css ---- */
+
+/* Night: every name colours the same things as in the day */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cyan: #2e9cca;                   /* icons and arrows */
+  --line: #29648a;                   /* borders and the open group */
+  --pale: #3a3c5f;                   /* hover, empty pictures */
+  --tint: #1b1c3a;                   /* cards, closed groups, page background */
+  --panel: #25274d;
+  --dark: hsl(201 90% 27.5%);/*#b9e2f4;                   /* headings, chosen playlist's edge */
+  --link: #55b4dc;
+  --text: #ececf2;
+  --text-soft: #aaabb8;
+  --error: #ff9d9d;
+  --shadow: rgb(10 11 30 / 40%);
+  --shadow-hover: rgb(10 11 30 / 65%);
+  --page: var(--tint);
+  --header: #29648a;
+  --footer: #25274d;
+}
+
+/* ---- goes before "footer.banner" in style.css ---- */
+
+header.banner { position: relative; }
+
+#theme {
+  position: absolute;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  border: 0;
+  color: white;
+  background: none;
+  cursor: pointer;
+  transition: background .3s;
+}
+
+#theme:hover { background: rgb(255 255 255 / 20%); }
+
+#theme svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the button shows what you will switch to */
+#theme .sun,
+[data-theme="dark"] #theme .moon { display: none; }
+[data-theme="dark"] #theme .sun { display: block; }
+
+/* theme.js turns this on for a moment, so all colours change at once */
+.no-transitions *, .no-transitions ::before { transition: none !important; }

@@ -3,11 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ChasidusTV</title>
+  <title>Chasidus TV</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
 </head>
 <body>
-  <h1>ChasidusTV</h1>
-  <ul id="list"></ul>
-  <script src="script.js"></script>
+  <header class="banner" lang="he">יחי אדוננו</header>
+
+  <main>
+    <nav class="panel" aria-labelledby="groups-title">
+      <h2 id="groups-title">Groups</h2>
+      <div id="groups"></div>
+    </nav>
+
+    <section class="panel" id="player-panel">
+      <p class="path" id="player-path"></p>
+      <div class="player-box" id="player-box">
+        <video id="player" controls playsinline preload="metadata"></video>
+      </div>
+      <p class="message" id="player-message" role="status"></p>
+      <div class="title-row">
+        <h1 id="video-title" dir="auto">Loading…</h1>
+        <span id="share-label" role="status"></span>
+        <button id="share" type="button" aria-label="Share" title="Share" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <p class="description" id="video-description" dir="auto"></p>
+    </section>
+
+    <section class="panel" id="videos-panel">
+      <div class="videos-head">
+        <h2 id="videos-title"></h2>
+        <input id="search" type="search" dir="auto" placeholder="Search all videos" aria-label="Search all videos">
+      </div>
+      <div class="cards" id="videos"></div>
+    </section>
+  </main>
+
+  <footer class="banner" lang="he">משיח עכשיו</footer>
+
+  <!-- script.js copies these and fills them in -->
+  <template id="group-template">
+    <div class="group">
+      <button class="group-name" type="button" aria-expanded="false" dir="auto"></button>
+      <div class="playlists">
+        <div class="playlists-inner"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="playlist-template">
+    <button class="playlist" type="button" dir="auto"></button>
+  </template>
+
+  <template id="card-template">
+    <a class="card">
+      <span class="card-image" aria-hidden="true"></span>
+      <span class="card-title" dir="auto"></span>
+      <span class="card-description" dir="auto"></span>
+    </a>
+  </template>
 </body>
 </html>

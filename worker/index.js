@@ -1,5 +1,6 @@
 import { getUser } from "./auth.js";
 import { handleAdmin } from "./admin.js";
+import { serveLocalMedia } from "./local-media.js";
 
 async function getLibrary(db) {
   const [videos, playlists, groups, playlistVideos, groupPlaylists] = await db.batch([
@@ -30,6 +31,10 @@ export default {
       const user = await getUser(request, env);
       if (!user) return Response.json({ error: "Not logged in" }, { status: 403 });
       return handleAdmin(request, env, url);
+    }
+
+    if (url.hostname === "localhost" && url.pathname.startsWith("/media/")) {
+      return serveLocalMedia(request, env, url);
     }
 
     return new Response("Not found", { status: 404 });
