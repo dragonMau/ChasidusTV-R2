@@ -1,0 +1,10 @@
+# local copies of videos/audio; the real ones live in R2
+/media
+
+# secrets
+.env*
+.dev.vars*
+
+# tools
+node_modules/
+.wrangler/
