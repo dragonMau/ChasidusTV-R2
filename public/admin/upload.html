@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload – Chasidus TV</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/common.js" defer></script>
+  <script src="/admin/upload.js" defer></script>
+</head>
+<body>
+  <header class="banner" lang="he">יחי אדוננו</header>
+  <nav class="admin-bar" aria-label="Admin">
+    <strong>Admin</strong>
+    <a href="/admin">Back to the videos</a>
+  </nav>
+
+  <main class="upload-page">
+    <section class="panel">
+      <h1>Upload</h1>
+      <form class="admin-form" id="upload-form">
+        <label>File (.mp4 or .mp3) <input id="file" type="file" accept=".mp4,.mp3" required></label>
+        <label>Title <input id="title" dir="auto" required></label>
+        <label>Description <textarea id="description" dir="auto" rows="4"></textarea></label>
+        <fieldset>
+          <legend>Playlists</legend>
+          <div class="checks" id="playlists"></div>
+        </fieldset>
+        <div class="buttons"><button id="upload-button">Upload</button></div>
+        <progress id="progress" value="0" max="1" hidden></progress>
+        <div id="upload-status" role="status"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="banner" lang="he">משיח עכשיו</footer>
+</body>
+</html>

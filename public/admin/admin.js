@@ -1,103 +1,238 @@
-const PART_SIZE = 20 * 1024 * 1024; // files are sent in 20 MB pieces
-const $ = (id) => document.getElementById(id);
+// Adds the edit controls to the normal page. script.js runs first,
+// so its functions and variables (library, openVideo, showPlaylist...) work here too.
 
-async function api(method, path, body) {
-  const isPiece = body instanceof Blob;
-  const response = await fetch("/admin/api/" + path, {
-    method,
-    headers: isPiece ? {} : { "Content-Type": "application/json" },
-    body: isPiece ? body : JSON.stringify(body),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Error " + response.status);
-  return data;
-}
+/* ---------- Put the controls from controls.html in their places ---------- */
 
-// Wi-Fi drops sometimes, so each piece gets a few tries
-async function sendPart(path, piece) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await api("PUT", path, piece);
-    } catch (error) {
-      if (attempt === 5) throw error;
-      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
-    }
+document.querySelector("header").after($("admin-bar"));
+$("share").before($("edit-video"), $("delete-video"));
+$("video-description").after($("video-form"));
+$("groups").after($("new-buttons"));
+
+// the pencil sits right after the playlist's name
+const heading = document.createElement("div");
+heading.className = "list-heading";
+$("videos-title").before(heading);
+heading.append($("videos-title"), $("edit-playlist"));
+
+/* ---------- Unsorted things ---------- */
+
+// Videos in no playlist, and playlists in no group, can't be reached on the normal site.
+// Here they get a made-up group. Real ids start from 1, so 0 is free.
+document.addEventListener("library-loaded", () => {
+  const sortedVideos = new Set(library.playlistVideos.map((tie) => tie.video_id));
+  const sortedPlaylists = new Set(library.groupPlaylists.map((tie) => tie.playlist_id));
+  const videos = library.videos.filter((video) => !sortedVideos.has(video.id));
+  const playlists = library.playlists.filter((playlist) => !sortedPlaylists.has(playlist.id));
+
+  if (videos.length > 0) {
+    const noPlaylist = { id: 0, name: "Videos without a playlist" };
+    library.playlists.push(noPlaylist);
+    playlists.push(noPlaylist);
+    for (const video of videos) library.playlistVideos.push({ playlist_id: 0, video_id: video.id });
   }
-}
-
-async function upload(file, details) {
-  const { uploadId } = await api("POST", "upload/start", { file: file.name, size: file.size });
-  try {
-    const parts = [];
-    for (let start = 0; start < file.size; start += PART_SIZE) {
-      const part = parts.length + 1;
-      const query = new URLSearchParams({ file: file.name, uploadId, part });
-      parts.push(await sendPart("upload/part?" + query, file.slice(start, start + PART_SIZE)));
-      showProgress(Math.min(start + PART_SIZE, file.size) / file.size);
-    }
-    await api("POST", "upload/finish", { file: file.name, uploadId, parts, ...details });
-  } catch (error) {
-    await api("POST", "upload/cancel", { file: file.name, uploadId }).catch(() => {});
-    throw error;
+  if (playlists.length > 0) {
+    library.groups.push({ id: 0, name: "Unsorted" });
+    for (const playlist of playlists) library.groupPlaylists.push({ group_id: 0, playlist_id: playlist.id });
   }
-}
-
-function showProgress(fraction) {
-  $("progress").value = fraction;
-  $("upload-status").textContent = `Uploading: ${Math.round(fraction * 100)}%`;
-}
-
-async function loadPlaylists() {
-  const response = await fetch("/api/library");
-  const library = await response.json();
-  $("groups").replaceChildren(...library.groups.map((group) => new Option(group.name, group.name)));
-  $("playlists").replaceChildren(
-    ...library.playlists.map((playlist) => {
-      const groups = library.groups.filter((group) =>
-        library.groupPlaylists.some((tie) => tie.group_id === group.id && tie.playlist_id === playlist.id)
-      );
-      return new Option(`${groups.map((g) => g.name).join(", ")} / ${playlist.name}`, playlist.id);
-    })
-  );
-}
-
-$("file").addEventListener("change", () => {
-  const file = $("file").files[0];
-  if (file && !$("title").value) $("title").value = file.name.replace(/\.[^.]+$/, "");
 });
 
-$("upload-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  $("upload-button").disabled = true;
-  $("progress").hidden = false;
-  showProgress(0);
-  window.onbeforeunload = () => true; // warn before closing the tab mid-upload
+/* ---------- After every change ---------- */
+
+// Loads everything again, but stays in the same place and doesn't stop the player
+async function refresh() {
+  const wasInList = openPlaylist && videosIn(openPlaylist).includes(openVideo);
+  const [groupId, playlistId, videoId] = [openGroup?.id, openPlaylist?.id, openVideo?.id];
+
+  await loadLibrary();
+  openGroup = library.groups.find((group) => group.id === groupId);
+  openPlaylist = openGroup && playlistsIn(openGroup).find((playlist) => playlist.id === playlistId);
+  openVideo = library.videos.find((video) => video.id === videoId);
+
+  if ($("search").value) $("search").dispatchEvent(new Event("input"));
+  else if (openPlaylist) showPlaylist(openGroup, openPlaylist);
+
+  if (openVideo) {
+    if (wasInList || !openPlaylist) {
+      showPlaceOf(openVideo);
+    } else {
+      const { group, playlist } = findPlace(openVideo);
+      writePath($("player-path"), group, playlist);
+    }
+    showDetails(openVideo);
+  } else if (library.videos.length > 0) {
+    history.replaceState(null, "", PAGE);
+    showVideoFromAddress();
+  } else {
+    location.reload(); // the last video was deleted
+  }
+}
+
+// Runs save() with the form's buttons switched off, and shows the error if it fails
+async function submitForm(form, save) {
+  const message = form.querySelector(".message");
+  const buttons = form.querySelectorAll("button");
+  message.textContent = "";
+  for (const button of buttons) button.disabled = true;
   try {
-    await upload($("file").files[0], {
-      title: $("title").value,
-      description: $("description").value,
-      playlistIds: [...$("playlists").selectedOptions].map((option) => Number(option.value)),
+    await save();
+    return true;
+  } catch (error) {
+    message.textContent = error.message;
+    return false;
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+/* ---------- Video ---------- */
+
+const videoForm = $("video-form");
+
+function showVideoForm(show) {
+  videoForm.hidden = !show;
+  $("video-title").hidden = show;
+  $("video-description").hidden = show;
+  $("edit-video").hidden = show;
+}
+
+document.addEventListener("video-shown", () => {
+  showVideoForm(false);
+  $("delete-video").hidden = false;
+  $("normal-site").href = "/?v=" + encodeURIComponent(openVideo.id);
+});
+
+$("edit-video").addEventListener("click", () => {
+  const playlistIds = library.playlistVideos
+    .filter((tie) => tie.video_id === openVideo.id)
+    .map((tie) => tie.playlist_id);
+  videoForm.elements.title.value = openVideo.title;
+  videoForm.elements.description.value = openVideo.description;
+  videoForm.querySelector(".message").textContent = "";
+  fillChecks(videoForm.querySelector(".checks"), playlistChoices(library), playlistIds);
+  showVideoForm(true);
+  videoForm.elements.title.focus();
+});
+
+videoForm.querySelector(".cancel").addEventListener("click", () => showVideoForm(false));
+
+videoForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitForm(videoForm, async () => {
+    await api("PUT", "videos/" + encodeURIComponent(openVideo.id), {
+      title: videoForm.elements.title.value,
+      description: videoForm.elements.description.value,
+      playlistIds: getChecked(videoForm.querySelector(".checks")),
     });
-    $("upload-form").reset();
-    $("upload-status").textContent = "Done. It is on the site now.";
-  } catch (error) {
-    $("upload-status").textContent = "Upload failed: " + error.message;
-  }
-  window.onbeforeunload = null;
-  $("progress").hidden = true;
-  $("upload-button").disabled = false;
+    await refresh();
+  });
 });
 
-$("playlist-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
+$("delete-video").addEventListener("click", async () => {
+  const video = openVideo;
+  if (!confirm(`Delete "${video.title}"?\n\nThe file is deleted for good. This cannot be undone.`)) return;
+  $("delete-video").disabled = true;
   try {
-    await api("POST", "playlists", { name: $("playlist-name").value, group: $("playlist-group").value });
-    $("playlist-form").reset();
-    $("playlist-status").textContent = "Created.";
-    await loadPlaylists();
+    await api("DELETE", "videos/" + encodeURIComponent(video.id));
+    await refresh();
+    showStorage();
   } catch (error) {
-    $("playlist-status").textContent = error.message;
+    $("player-message").textContent = "Could not delete: " + error.message;
+  }
+  $("delete-video").disabled = false;
+});
+
+/* ---------- Playlists and groups ---------- */
+
+const nameForm = $("name-form");
+let editing; // what the window is open for: { kind: "playlists" or "groups", item }
+
+// Without an item it makes a new one
+function openDialog(kind, item, groupIds = []) {
+  editing = { kind, item };
+  const word = kind === "playlists" ? "playlist" : "group";
+  $("dialog-title").textContent = (item ? "Edit " : "New ") + word;
+  $("dialog-delete").hidden = !item;
+  $("dialog-groups").hidden = kind !== "playlists";
+  nameForm.elements.name.value = item?.name ?? "";
+  nameForm.querySelector(".message").textContent = "";
+  fillChecks(nameForm.querySelector(".checks"), library.groups.filter((group) => group.id !== 0), groupIds);
+  $("name-dialog").showModal();
+}
+
+document.addEventListener("groups-drawn", () => {
+  for (const element of document.querySelectorAll(".group")) {
+    const group = library.groups.find((group) => String(group.id) === element.dataset.group);
+    if (group.id === 0) continue;
+    const button = copyTemplate("edit-group-template");
+    button.addEventListener("click", () => openDialog("groups", group));
+    element.querySelector(".group-name").after(button);
   }
 });
 
-loadPlaylists().catch(() => ($("upload-status").textContent = "Could not load the playlists."));
+document.addEventListener("list-drawn", () => {
+  $("edit-playlist").hidden = !openPlaylist?.id || $("search").value.trim() !== "";
+});
+
+$("edit-playlist").addEventListener("click", () => {
+  const groupIds = library.groupPlaylists
+    .filter((tie) => tie.playlist_id === openPlaylist.id)
+    .map((tie) => tie.group_id);
+  openDialog("playlists", openPlaylist, groupIds);
+});
+
+$("new-group").addEventListener("click", () => openDialog("groups"));
+$("new-playlist").addEventListener("click", () => openDialog("playlists", null, [openGroup?.id]));
+
+nameForm.querySelector(".cancel").addEventListener("click", () => $("name-dialog").close());
+
+nameForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const { kind, item } = editing;
+  const saved = await submitForm(nameForm, async () => {
+    const body = { name: nameForm.elements.name.value };
+    if (kind === "playlists") body.groupIds = getChecked(nameForm.querySelector(".checks"));
+    const { id } = await (item ? api("PUT", `${kind}/${item.id}`, body) : api("POST", kind, body));
+    await refresh();
+    if (kind === "playlists" && !item) openNewPlaylist(id);
+  });
+  if (saved) $("name-dialog").close();
+});
+
+function openNewPlaylist(id) {
+  const playlist = library.playlists.find((playlist) => playlist.id === id);
+  const group = library.groups.find((group) => playlistsIn(group).includes(playlist));
+  $("search").value = "";
+  showPlaylist(group, playlist);
+}
+
+$("dialog-delete").addEventListener("click", async () => {
+  const { kind, item } = editing;
+  const rest = kind === "playlists" ? "The videos in it stay." : "The playlists in it stay.";
+  if (!confirm(`Delete "${item.name}"?\n\n${rest}`)) return;
+  const deleted = await submitForm(nameForm, async () => {
+    await api("DELETE", `${kind}/${item.id}`);
+    await refresh();
+  });
+  if (deleted) $("name-dialog").close();
+});
+
+/* ---------- Search and storage ---------- */
+
+// Pasting a link into the search opens that video
+$("search").addEventListener("input", () => {
+  const id = $("search").value.match(/[?&]v=([^&#\s]+)/)?.[1];
+  const video = id && library.videos.find((video) => video.id === decodeURIComponent(id));
+  if (!video) return;
+  $("search").value = "";
+  $("videos").classList.remove("searching");
+  if (openPlaylist) showPlaylist(openGroup, openPlaylist);
+  history.pushState(null, "", PAGE + "?v=" + encodeURIComponent(video.id));
+  showVideoFromAddress();
+});
+
+async function showStorage() {
+  const { used, limit } = await api("GET", "storage");
+  $("storage").textContent = `${(used / 1e9).toFixed(2)} of ${limit / 1e9} GB used`;
+}
+
+showStorage().catch((error) => ($("storage").textContent = error.message));

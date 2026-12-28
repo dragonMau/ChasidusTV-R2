@@ -19,6 +19,22 @@ async function getLibrary(db) {
   };
 }
 
+// /admin is the normal page plus the edit controls from public/admin/
+async function getAdminPage(env, url) {
+  const page = await env.ASSETS.fetch(new URL("/", url));
+  const controls = await env.ASSETS.fetch(new URL("/admin/controls", url));
+  const html = await controls.text();
+  const css = '<link rel="stylesheet" href="/admin/admin.css">';
+
+  const result = new HTMLRewriter()
+    .on("head", { element: (head) => { head.append(css, { html: true }); } })
+    .on("body", { element: (body) => { body.append(html, { html: true }); } })
+    .transform(page);
+  return new Response(result.body, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -31,6 +47,10 @@ export default {
       const user = await getUser(request, env);
       if (!user) return Response.json({ error: "Not logged in" }, { status: 403 });
       return handleAdmin(request, env, url);
+    }
+
+    if (request.method === "GET" && (url.pathname === "/admin" || url.pathname === "/admin/")) {
+      return getAdminPage(env, url);
     }
 
     if (url.hostname === "localhost" && url.pathname.startsWith("/media/")) {

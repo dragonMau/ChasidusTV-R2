@@ -29,6 +29,8 @@
   margin: 0;
 }
 
+[hidden] { display: none !important; }
+
 html {
   scrollbar-color: var(--cyan) var(--tint);
 }
@@ -257,7 +259,7 @@ main {
 
 .title-row h1 { flex: 1; }
 
-#share {
+.icon-button {
   flex: none;
   width: 34px;
   height: 34px;
@@ -269,12 +271,12 @@ main {
   transition: background .3s, color .3s;
 }
 
-#share:hover {
+.icon-button:hover {
   color: var(--dark);
   background: var(--pale);
 }
 
-#share svg {
+.icon-button svg {
   display: block;
   fill: none;
   stroke: currentColor;

@@ -1,0 +1,64 @@
+<!-- The Worker adds this to the end of the normal page when it is opened at /admin -->
+<nav class="admin-bar" id="admin-bar" aria-label="Admin">
+  <strong>Admin</strong>
+  <a href="/admin/upload">Upload</a>
+  <a id="normal-site" href="/">Normal site</a>
+  <span id="storage"></span>
+</nav>
+
+<button class="icon-button" id="edit-video" type="button" aria-label="Edit video" title="Edit video" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>
+</button>
+<button class="icon-button" id="delete-video" type="button" aria-label="Delete video" title="Delete video" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+</button>
+
+<form class="admin-form" id="video-form" hidden>
+  <label>Title <input name="title" dir="auto" required></label>
+  <label>Description <textarea name="description" dir="auto" rows="4"></textarea></label>
+  <fieldset>
+    <legend>Playlists</legend>
+    <div class="checks"></div>
+  </fieldset>
+  <p class="message" role="status"></p>
+  <div class="buttons">
+    <button>Save</button>
+    <button type="button" class="cancel">Cancel</button>
+  </div>
+</form>
+
+<div class="buttons" id="new-buttons">
+  <button type="button" id="new-group">+ Group</button>
+  <button type="button" id="new-playlist">+ Playlist</button>
+</div>
+
+<button class="icon-button" id="edit-playlist" type="button" aria-label="Edit playlist" title="Edit playlist" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>
+</button>
+
+<template id="edit-group-template">
+  <button class="icon-button edit-group" type="button" aria-label="Edit group" title="Edit group">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>
+  </button>
+</template>
+
+<!-- one window for both playlists and groups -->
+<dialog id="name-dialog" aria-labelledby="dialog-title">
+  <form class="admin-form" id="name-form">
+    <h2 id="dialog-title"></h2>
+    <label>Name <input name="name" dir="auto" required></label>
+    <fieldset id="dialog-groups">
+      <legend>Groups</legend>
+      <div class="checks"></div>
+    </fieldset>
+    <p class="message" role="status"></p>
+    <div class="buttons">
+      <button>Save</button>
+      <button type="button" class="cancel">Cancel</button>
+      <button type="button" class="delete" id="dialog-delete">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/admin/common.js" defer></script>
+<script src="/admin/admin.js" defer></script>

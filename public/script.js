@@ -4,7 +4,13 @@ const MEDIA_BASE = location.hostname === "localhost"
   : "https://media.chasidustv.com/";
 const PAGE_TITLE = document.title;
 
+// The admin side is this same page at /admin, with more buttons from admin/admin.js
+const IS_ADMIN = location.pathname.startsWith("/admin");
+const PAGE = IS_ADMIN ? "/admin" : "/";
+
 const $ = (id) => document.getElementById(id);
+// Tells admin.js that something changed on the page
+const announce = (name) => document.dispatchEvent(new Event(name));
 const copyTemplate = (id) => $(id).content.firstElementChild.cloneNode(true);
 
 let library;         // everything from /api/library
@@ -45,6 +51,7 @@ function isAudio(video) {
 /* ---------- Drawing the page ---------- */
 
 function drawGroups() {
+  $("groups").replaceChildren();
   for (const group of library.groups) {
     const element = copyTemplate("group-template");
     const name = element.querySelector(".group-name");
@@ -70,6 +77,7 @@ function drawGroups() {
     $("groups").append(element);
   }
   expandGroup(null);
+  announce("groups-drawn");
 }
 
 // Opens one group and closes all the others (null closes everything)
@@ -85,7 +93,7 @@ function expandGroup(group) {
 function drawCards(videos) {
   const cards = videos.map((video, index) => {
     const card = copyTemplate("card-template");
-    card.href = "/?v=" + encodeURIComponent(video.id);
+    card.href = PAGE + "?v=" + encodeURIComponent(video.id);
     card.dataset.video = video.id;
     card.style.setProperty("--index", Math.min(index, 12)); // cards appear one after another
     card.querySelector(".card-image").textContent = isAudio(video) ? "♪" : "▶";
@@ -96,6 +104,7 @@ function drawCards(videos) {
   $("videos").replaceChildren(...cards);
   if (cards.length === 0) $("videos").textContent = "Nothing found.";
   markSelected();
+  announce("list-drawn");
 }
 
 // Writes "Group → Playlist". <bdi> keeps Hebrew and English names from mixing up.
@@ -135,23 +144,30 @@ function showPlaylist(group, playlist) {
 
 function showVideo(video) {
   openVideo = video;
-
-  // Stay in the open playlist if the video is there, otherwise go to its own
-  if (!openPlaylist || !videosIn(openPlaylist).includes(video)) {
-    const { group, playlist } = findPlace(video);
-    if (group && !$("search").value) showPlaylist(group, playlist);
-    writePath($("player-path"), group, playlist);
-  } else {
-    writePath($("player-path"), openGroup, openPlaylist);
-  }
-
+  showPlaceOf(video);
   $("player-message").textContent = "";
   $("player-box").classList.toggle("audio", isAudio(video));
   $("player").src = MEDIA_BASE + encodeURIComponent(video.file);
+  showDetails(video);
+}
+
+// Stay in the open playlist if the video is there, otherwise go to its own
+function showPlaceOf(video) {
+  if (openPlaylist && videosIn(openPlaylist).includes(video)) {
+    writePath($("player-path"), openGroup, openPlaylist);
+    return;
+  }
+  const { group, playlist } = findPlace(video);
+  if (group && !$("search").value) showPlaylist(group, playlist);
+  writePath($("player-path"), group, playlist);
+}
+
+function showDetails(video) {
   $("video-title").textContent = video.title;
   $("video-description").textContent = video.description;
   $("share").hidden = false;
   markSelected();
+  announce("video-shown");
 }
 
 // With no video in the address, everyone sees the same one, and it changes weekly
@@ -230,17 +246,24 @@ window.addEventListener("popstate", showVideoFromAddress);
 
 /* ---------- Start ---------- */
 
-async function start() {
+async function loadLibrary() {
   const response = await fetch("/api/library");
   if (!response.ok) throw new Error("/api/library: " + response.status);
   library = await response.json();
-
+  announce("library-loaded");
   drawGroups();
+}
+
+async function start() {
+  await loadLibrary();
   if (library.videos.length > 0) showVideoFromAddress();
   else $("video-title").textContent = "No videos yet.";
 }
 
-start().catch((error) => {
-  console.error(error);
-  $("video-title").textContent = "Could not load the videos. Please refresh the page.";
+// Waits until admin.js is ready too
+document.addEventListener("DOMContentLoaded", () => {
+  start().catch((error) => {
+    console.error(error);
+    $("video-title").textContent = "Could not load the videos. Please refresh the page.";
+  });
 });
