@@ -51,6 +51,7 @@ async function refresh() {
   if ($("search").value) $("search").dispatchEvent(new Event("input"));
   else if (openPlaylist) showPlaylist(openGroup, openPlaylist);
 
+  if (!videoId) return; // "not found" is showing, leave it there
   if (openVideo) {
     if (wasInList || !openPlaylist) {
       showPlaceOf(openVideo);
@@ -100,6 +101,12 @@ document.addEventListener("video-shown", () => {
   $("delete-video").hidden = false;
   $("take-picture").hidden = isAudio(openVideo);
   $("normal-site").href = "/?v=" + encodeURIComponent(openVideo.id);
+});
+
+document.addEventListener("video-missing", () => {
+  showVideoForm(false);
+  for (const id of ["edit-video", "take-picture", "delete-video"]) $(id).hidden = true;
+  $("normal-site").href = "/";
 });
 
 $("edit-video").addEventListener("click", () => {

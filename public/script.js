@@ -187,11 +187,39 @@ function videoOfTheWeek() {
   return library.videos[week % library.videos.length];
 }
 
+// The link is wrong, or the video was deleted: say so instead of playing something else
+function showMissing() {
+  openVideo = undefined;
+  $("player").pause();
+  $("player").removeAttribute("src");
+  $("player").poster = "";
+  $("player").load(); // empties the player
+  $("player-box").classList.remove("audio", "loading");
+  $("player-path").replaceChildren();
+  $("player-message").textContent = "";
+  $("video-title").textContent = "This video was not found";
+  $("video-description").textContent = "It may have been removed. Choose another one below, or search for it.";
+  $("share").hidden = true;
+  $("download").hidden = true;
+  document.title = PAGE_TITLE;
+
+  if (!openPlaylist) {
+    const { group, playlist } = findPlace(videoOfTheWeek());
+    if (group) showPlaylist(group, playlist); // something to choose from
+  }
+  markSelected();
+  announce("video-missing");
+}
+
 function showVideoFromAddress() {
   const address = new URLSearchParams(location.search);
   // Links from the old site look like ?video=group.playlist.video
   const id = address.get("v") ?? address.get("video")?.split(".").pop();
   const video = library.videos.find((video) => video.id === id);
+  if (id && !video) {
+    showMissing();
+    return;
+  }
   showVideo(video ?? videoOfTheWeek());
   document.title = video ? `${video.title} – ${PAGE_TITLE}` : PAGE_TITLE;
 }
