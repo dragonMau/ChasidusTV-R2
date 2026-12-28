@@ -90,13 +90,21 @@ function expandGroup(group) {
   }
 }
 
+function makeImage(video) {
+  const image = document.createElement("img");
+  image.loading = "lazy"; // pictures further down load when you scroll to them
+  image.alt = "";
+  image.src = MEDIA_BASE + video.preview;
+  return image;
+}
+
 function drawCards(videos) {
   const cards = videos.map((video, index) => {
     const card = copyTemplate("card-template");
     card.href = PAGE + "?v=" + encodeURIComponent(video.id);
     card.dataset.video = video.id;
     card.style.setProperty("--index", Math.min(index, 12)); // cards appear one after another
-    card.querySelector(".card-image").textContent = isAudio(video) ? "♪" : "▶";
+    card.querySelector(".card-image").append(video.preview ? makeImage(video) : isAudio(video) ? "♪" : "▶");
     card.querySelector(".card-title").textContent = video.title;
     card.querySelector(".card-description").textContent = video.description;
     return card;
@@ -147,6 +155,7 @@ function showVideo(video) {
   showPlaceOf(video);
   $("player-message").textContent = "";
   $("player-box").classList.toggle("audio", isAudio(video));
+  $("player").poster = video.preview ? MEDIA_BASE + video.preview : "";
   $("player").src = MEDIA_BASE + encodeURIComponent(video.file);
   showDetails(video);
 }
@@ -166,6 +175,8 @@ function showDetails(video) {
   $("video-title").textContent = video.title;
   $("video-description").textContent = video.description;
   $("share").hidden = false;
+  $("download").hidden = false;
+  $("download").href = "/download/" + encodeURIComponent(video.id);
   markSelected();
   announce("video-shown");
 }
@@ -177,7 +188,9 @@ function videoOfTheWeek() {
 }
 
 function showVideoFromAddress() {
-  const id = new URLSearchParams(location.search).get("v");
+  const address = new URLSearchParams(location.search);
+  // Links from the old site look like ?video=group.playlist.video
+  const id = address.get("v") ?? address.get("video")?.split(".").pop();
   const video = library.videos.find((video) => video.id === id);
   showVideo(video ?? videoOfTheWeek());
   document.title = video ? `${video.title} – ${PAGE_TITLE}` : PAGE_TITLE;
@@ -206,14 +219,14 @@ $("share").addEventListener("click", async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    showShareLabel("Link copied");
+    showLabel("Link copied");
   } catch {
-    showShareLabel("Could not copy");
+    showLabel("Could not copy");
   }
 });
 
 let labelTimer;
-function showShareLabel(text) {
+function showLabel(text) {
   $("share-label").textContent = text;
   $("share-label").classList.add("visible");
   clearTimeout(labelTimer);

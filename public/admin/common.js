@@ -14,6 +14,38 @@ async function api(method, path, body) {
   return data;
 }
 
+const nextEvent = (element, name) =>
+  new Promise((resolve, reject) => {
+    element.addEventListener(name, resolve, { once: true });
+    element.addEventListener("error", () => reject(new Error("Could not read the video")), { once: true });
+    setTimeout(() => reject(new Error("The video took too long to load")), 30000);
+  });
+
+// Makes a small .jpg of one moment of a video. Without a time it takes one
+// a fifth of the way in, because videos often start with a black screen.
+async function makePicture(address, time) {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = address;
+  try {
+    await nextEvent(video, "loadeddata");
+    const seeked = nextEvent(video, "seeked");
+    video.currentTime = time ?? video.duration / 5;
+    await seeked;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = Math.round((640 * video.videoHeight) / video.videoWidth);
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
+  } finally {
+    video.removeAttribute("src"); // stop loading the rest
+    video.load();
+  }
+}
+
 // Fills a .checks box. items: [{ id, name }], checkedIds: which ones start checked
 function fillChecks(box, items, checkedIds = []) {
   box.replaceChildren(...items.map((item) => {

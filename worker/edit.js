@@ -38,12 +38,12 @@ export async function editVideo(request, env, id) {
 }
 
 export async function deleteVideo(env, id) {
-  const video = await env.DB.prepare("SELECT file FROM videos WHERE id = ?").bind(id).first();
+  const video = await env.DB.prepare("SELECT file, preview FROM videos WHERE id = ?").bind(id).first();
   if (!video) return error(404, "This video no longer exists");
 
   // The file goes first: if something fails halfway, the video is still listed
   // and Delete can be pressed again
-  await env.MEDIA.delete(video.file);
+  await env.MEDIA.delete([video.file, video.preview].filter(Boolean));
   await env.DB.prepare("DELETE FROM videos WHERE id = ?").bind(id).run();
   return Response.json({ id });
 }

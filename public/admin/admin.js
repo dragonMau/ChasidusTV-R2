@@ -4,7 +4,7 @@
 /* ---------- Put the controls from controls.html in their places ---------- */
 
 document.querySelector("header").after($("admin-bar"));
-$("share").before($("edit-video"), $("delete-video"));
+$("download").before($("edit-video"), $("take-picture"), $("delete-video"));
 $("video-description").after($("video-form"));
 $("groups").after($("new-buttons"));
 
@@ -98,6 +98,7 @@ function showVideoForm(show) {
 document.addEventListener("video-shown", () => {
   showVideoForm(false);
   $("delete-video").hidden = false;
+  $("take-picture").hidden = isAudio(openVideo);
   $("normal-site").href = "/?v=" + encodeURIComponent(openVideo.id);
 });
 
@@ -125,6 +126,23 @@ videoForm.addEventListener("submit", (event) => {
     });
     await refresh();
   });
+});
+
+// The player's own picture can't be copied, because it comes from media.chasidustv.com.
+// /download is on this site, so the picture is made from there.
+$("take-picture").addEventListener("click", async () => {
+  const id = encodeURIComponent(openVideo.id);
+  $("take-picture").disabled = true;
+  showLabel("Making the picture…");
+  try {
+    const picture = await makePicture("/download/" + id, $("player").currentTime);
+    await api("PUT", "previews/" + id, picture);
+    await refresh();
+    showLabel("Picture saved");
+  } catch (error) {
+    $("player-message").textContent = "Could not save the picture: " + error.message;
+  }
+  $("take-picture").disabled = false;
 });
 
 $("delete-video").addEventListener("click", async () => {

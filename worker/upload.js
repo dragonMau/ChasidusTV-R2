@@ -1,6 +1,6 @@
 import { error } from "./error.js";
 
-const MAX_TOTAL_BYTES = 9.5e9; // stay inside R2's free 10 GB
+const MAX_TOTAL_BYTES = 100e9; // 100 GB costs about $1.35 a month, the first 10 GB are free
 const TYPES = { mp4: "video/mp4", mp3: "audio/mpeg" };
 
 async function bucketSize(bucket) {
@@ -23,7 +23,7 @@ export async function startUpload(request, env) {
   if (!(size > 0)) return error(400, "The file is empty");
   if (await env.MEDIA.head(file)) return error(409, "A file with this name already exists");
   if ((await bucketSize(env.MEDIA)) + size > MAX_TOTAL_BYTES) {
-    return error(507, "Not enough space left in the 9.5 GB limit");
+    return error(507, "Not enough space left in the 100 GB limit");
   }
 
   const upload = await env.MEDIA.createMultipartUpload(file, {

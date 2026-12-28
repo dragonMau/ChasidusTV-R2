@@ -140,6 +140,7 @@ dialog::backdrop { background: hsl(201 90% 15% / 50%); }
 }
 
 .upload-page h1 { margin-bottom: 15px; }
+#picture { width: min(100%, 320px); }
 .upload-page progress { width: 100%; accent-color: var(--cyan); }
 
 @media (max-width: 768px) {

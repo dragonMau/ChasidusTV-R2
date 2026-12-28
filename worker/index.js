@@ -1,10 +1,10 @@
 import { getUser } from "./auth.js";
 import { handleAdmin } from "./admin.js";
-import { serveLocalMedia } from "./local-media.js";
+import { sendFile, downloadVideo } from "./send-file.js";
 
 async function getLibrary(db) {
   const [videos, playlists, groups, playlistVideos, groupPlaylists] = await db.batch([
-    db.prepare("SELECT id, title, description, file FROM videos ORDER BY file"),
+    db.prepare("SELECT id, title, description, file, preview FROM videos ORDER BY file"),
     db.prepare("SELECT id, name FROM playlists ORDER BY name"),
     db.prepare("SELECT id, name FROM groups ORDER BY name"),
     db.prepare("SELECT playlist_id, video_id FROM playlist_videos"),
@@ -53,8 +53,13 @@ export default {
       return getAdminPage(env, url);
     }
 
+    if (request.method === "GET" && url.pathname.startsWith("/download/")) {
+      return downloadVideo(request, env, decodeURIComponent(url.pathname.slice("/download/".length)));
+    }
+
+    // Only for `npx wrangler dev`. On the real site media.chasidustv.com sends the files.
     if (url.hostname === "localhost" && url.pathname.startsWith("/media/")) {
-      return serveLocalMedia(request, env, url);
+      return sendFile(request, env, decodeURIComponent(url.pathname.slice("/media/".length)));
     }
 
     return new Response("Not found", { status: 404 });

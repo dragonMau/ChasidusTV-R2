@@ -1,6 +1,7 @@
 import { error } from "./error.js";
 import { startUpload, uploadPart, finishUpload, cancelUpload, getStorage } from "./upload.js";
 import { editVideo, deleteVideo, savePlaylist, deletePlaylist, saveGroup, deleteGroup } from "./edit.js";
+import { savePreview } from "./preview.js";
 
 export async function handleAdmin(request, env, url) {
   // Block changes sent from other websites using someone's login.
@@ -27,6 +28,7 @@ export async function handleAdmin(request, env, url) {
       case "GET storage":         return await getStorage(env);
       case "PUT videos/id":       return await editVideo(request, env, id);
       case "DELETE videos/id":    return await deleteVideo(env, id);
+      case "PUT previews/id":     return await savePreview(request, env, id);
       case "POST playlists":      return await savePlaylist(request, env);
       case "PUT playlists/id":    return await savePlaylist(request, env, id);
       case "DELETE playlists/id": return await deletePlaylist(env, id);
