@@ -74,7 +74,7 @@ function playlistChoices(library) {
         library.groupPlaylists.some((tie) => tie.group_id === group.id && tie.playlist_id === playlist.id)
       );
       const groupNames = groups.map((group) => group.name).join(", ") || "no group";
-      return { id: playlist.id, name: `${groupNames} / ${playlist.name}` };
+      return { id: playlist.id, groupNames, name: `${groupNames} / ${playlist.name}` };
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.groupNames.localeCompare(b.groupNames)); // months stay in order inside a group
 }

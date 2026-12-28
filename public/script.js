@@ -60,6 +60,7 @@ function drawGroups() {
     name.addEventListener("click", () => {
       const isOpen = element.classList.contains("open");
       expandGroup(isOpen ? null : group);
+      if (!isOpen) scrollGroupsTo(element);
     });
 
     for (const playlist of playlistsIn(group)) {
@@ -88,6 +89,20 @@ function expandGroup(group) {
     element.querySelector(".group-name").setAttribute("aria-expanded", open);
     element.querySelector(".playlists").inert = !open; // Tab skips closed groups
   }
+}
+
+// Scrolls the groups (not the whole page) until this group or playlist can be seen
+let scrollTimer;
+function scrollGroupsTo(element) {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const box = $("groups").getBoundingClientRect();
+    const { top, bottom } = element.getBoundingClientRect();
+    let distance = 0;
+    if (top < box.top) distance = top - box.top;
+    else if (bottom > box.bottom) distance = Math.min(bottom - box.bottom, top - box.top);
+    $("groups").scrollBy({ top: distance, behavior: "smooth" });
+  }, 350); // after the group has finished sliding open
 }
 
 function makeImage(video) {
@@ -146,6 +161,9 @@ function showPlaylist(group, playlist) {
   openGroup = group;
   openPlaylist = playlist;
   expandGroup(group);
+  scrollGroupsTo(document.querySelector(
+    `.group[data-group="${group.id}"] .playlist[data-playlist="${playlist.id}"]`
+  ));
   writePath($("videos-title"), group, playlist);
   drawCards(videosIn(playlist));
 }

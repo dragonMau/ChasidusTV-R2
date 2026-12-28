@@ -2,17 +2,33 @@ import { getUser } from "./auth.js";
 import { handleAdmin } from "./admin.js";
 import { sendFile, downloadVideo } from "./send-file.js";
 
+// Playlists named after a month go in the order of the Jewish year, the rest after them by name.
+// Only the start of the name matters, so "Adar", "Adar 1" and "Adar 5774" all count as Adar.
+const MONTHS = [
+  ["tishrey", "tishrei"], ["cheshvan"], ["kislev"], ["tevet"], ["shevat"], ["adar"],
+  ["nisan"], ["iyar"], ["sivan"], ["tamuz", "tammuz"], ["av"], ["elul"],
+];
+
+function monthNumber(name) {
+  const firstWord = name.trim().toLowerCase().split(/[\s_-]/)[0];
+  const index = MONTHS.findIndex((spellings) => spellings.includes(firstWord));
+  return index === -1 ? MONTHS.length : index;
+}
+
+const byMonth = (a, b) =>
+  monthNumber(a.name) - monthNumber(b.name) || a.name.localeCompare(b.name, undefined, { numeric: true });
+
 async function getLibrary(db) {
   const [videos, playlists, groups, playlistVideos, groupPlaylists] = await db.batch([
     db.prepare("SELECT id, title, description, file, preview FROM videos ORDER BY file"),
-    db.prepare("SELECT id, name FROM playlists ORDER BY name"),
+    db.prepare("SELECT id, name FROM playlists"),
     db.prepare("SELECT id, name FROM groups ORDER BY name"),
     db.prepare("SELECT playlist_id, video_id FROM playlist_videos"),
     db.prepare("SELECT group_id, playlist_id FROM group_playlists"),
   ]);
   return {
     videos: videos.results,
-    playlists: playlists.results,
+    playlists: playlists.results.sort(byMonth),
     groups: groups.results,
     playlistVideos: playlistVideos.results,
     groupPlaylists: groupPlaylists.results,
